@@ -16,6 +16,7 @@ import type { Reconcile } from './reconcile';
 import { icon, verdictBadge } from './dom';
 import type { RunOptionView, ViewModel } from '../view-state';
 import { t, getLocale } from '../i18n';
+import { DEPTH_LABELS } from '../depth-labels';
 
 export interface RunScreen {
   build(): void;
@@ -39,10 +40,14 @@ const img = (item: Item, size: number) =>
 export function createRun({ emitAction, attachToast, reconcile }: PainterSeam & { reconcile: Reconcile }): RunScreen {
   let els: RunEls | null = null;
   const pickTiles = new Map<string, HTMLElement>();
+  /** One picker group per structural depth: its heading counts the tiles
+   *  still shown and hides when none are (like the catalog grids). */
+  let groups: { heading: HTMLElement; tiles: HTMLElement[] }[] = [];
 
   const buildPicker = (title: 'Balls' | 'Passives'): string =>
     `<section class="run-section run-picker" data-picker="${title}">
       <h2 class="plan-heading">${t(title)}</h2>
+      <p class="run-note run-needed-note">${t('A green dot marks what would complete an evolution with what you hold.')}</p>
       <div class="run-pick-grid"></div>
     </section>`;
 
@@ -81,25 +86,45 @@ export function createRun({ emitAction, attachToast, reconcile }: PainterSeam & 
       heldEmpty: q('.run-held-empty'),
       heldCount: q('.run-held-count'),
     };
+    groups = [];
+    const locale = getLocale();
+    const shown = (i: Item) => t(i.name);
     for (const [title, items] of [['Balls', BALLS], ['Passives', PASSIVES]] as const) {
-      const grid = q(`.run-picker[data-picker="${title}"] .run-pick-grid`);
-      // alphabetical in the interface language (the language switch reloads,
-      // so sorting once at build is enough)
-      const locale = getLocale();
-      const shown = (i: Item) => t(i.name);
-      for (const item of [...items].sort((a, b) => shown(a).localeCompare(shown(b), locale, { sensitivity: 'base' }))) {
-        const tile = document.createElement('button');
-        tile.className = 'run-pick';
-        tile.dataset.id = item.id;
-        tile.innerHTML = `${img(item, 36)}<span class="nm">${item.name}</span>`;
-        markClearExempt(tile);
-        tile.addEventListener('click', (e) => {
-          e.stopPropagation();
-          emitAction({ type: 'toggleRunItem', id: item.id });
-        });
-        attachToast(tile, () => item);
-        pickTiles.set(item.id, tile);
-        grid.appendChild(tile);
+      const picker = q(`.run-picker[data-picker="${title}"]`);
+      picker.querySelector('.run-pick-grid')!.remove();
+      // grouped by structural depth (basic, evolved, tier-3), alphabetical
+      // inside a group in the interface language (the language switch
+      // reloads, so sorting once at build is enough)
+      for (const depth of [0, 1, 2] as const) {
+        const list = items
+          .filter((i) => i.depth === depth)
+          .sort((a, b) => shown(a).localeCompare(shown(b), locale, { sensitivity: 'base' }));
+        if (!list.length) continue;
+        const heading = document.createElement('h3');
+        heading.className = 'tier-heading run-depth-heading';
+        heading.dataset.depth = String(depth);
+        heading.textContent = `${DEPTH_LABELS[depth]} (${list.length})`;
+        const grid = document.createElement('div');
+        grid.className = 'run-pick-grid';
+        grid.dataset.depth = String(depth);
+        const tiles: HTMLElement[] = [];
+        for (const item of list) {
+          const tile = document.createElement('button');
+          tile.className = 'run-pick';
+          tile.dataset.id = item.id;
+          tile.innerHTML = `${img(item, 36)}<span class="nm">${item.name}</span>`;
+          markClearExempt(tile);
+          tile.addEventListener('click', (e) => {
+            e.stopPropagation();
+            emitAction({ type: 'toggleRunItem', id: item.id });
+          });
+          attachToast(tile, () => item);
+          pickTiles.set(item.id, tile);
+          tiles.push(tile);
+          grid.appendChild(tile);
+        }
+        groups.push({ heading, tiles });
+        picker.append(heading, grid);
       }
     }
   }
@@ -143,12 +168,23 @@ export function createRun({ emitAction, attachToast, reconcile }: PainterSeam & 
   function paint(vm: ViewModel) {
     if (!els) return;
     const run = vm.run;
+    // the one component an evolution still misses: flagged on its tile
+    const needed = new Set(run.oneAway.flatMap((o) => o.missing));
     for (const [id, tile] of pickTiles) {
       const s = run.picks.get(id);
       if (!s) continue;
       tile.hidden = s.hidden || s.filtered;
       tile.classList.toggle('held', s.held);
+      tile.classList.toggle('needed', !s.held && needed.has(id));
       tile.setAttribute('aria-pressed', String(s.held));
+    }
+    for (const g of groups) {
+      const count = g.tiles.filter((tile) => !tile.hidden).length;
+      const depth = Number(g.heading.dataset.depth) as 0 | 1 | 2;
+      const text = t(`${DEPTH_LABELS[depth]} ({n})`.replace('{n}', String(count)));
+      if (g.heading.textContent !== text) g.heading.textContent = text;
+      g.heading.hidden = count === 0;
+      (g.heading.nextElementSibling as HTMLElement).hidden = count === 0;
     }
 
     const held = [...run.heldBalls, ...run.heldPassives];
@@ -186,6 +222,7 @@ export function createRun({ emitAction, attachToast, reconcile }: PainterSeam & 
     destroy() {
       els = null;
       pickTiles.clear();
+      groups = [];
     },
   };
 }

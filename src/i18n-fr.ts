@@ -54,6 +54,7 @@ export const FR: Record<string, string> = {
   'Community tier': 'Tier de la communauté',
   'Community tier (sources disagree)': 'Tier de la communauté (les sources divergent)',
   'Build suggestions': 'Suggestions de build',
+  'A green dot marks what would complete an evolution with what you hold.': 'Un point vert signale ce qui compléterait une évolution avec ce que tu tiens.',
   'Recommended partners': 'Partenaires recommandés',
   'Recommended duo ({n} of 3 sources)': 'Duo recommandé ({n} sources sur 3)',
   'Evolutions to aim for': 'Évolutions à viser',

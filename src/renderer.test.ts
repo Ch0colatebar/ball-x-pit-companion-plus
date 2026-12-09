@@ -1191,12 +1191,27 @@ describe('recommended duos (jsdom, through paint())', () => {
   });
 });
 
-describe('run pickers are alphabetical', () => {
-  it('balls and passives are sorted by displayed name', () => {
+describe('run pickers: grouped by depth, alphabetical inside a group', () => {
+  it('each picker has depth groups, each sorted by displayed name', () => {
     for (const picker of ['Balls', 'Passives']) {
-      const names = [...document.querySelectorAll<HTMLElement>(`#runView .run-picker[data-picker="${picker}"] .run-pick .nm`)].map((e) => e.textContent!);
-      expect(names.length).toBeGreaterThan(10);
-      expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })));
+      const grids = [...document.querySelectorAll<HTMLElement>(`#runView .run-picker[data-picker="${picker}"] .run-pick-grid`)];
+      expect(grids.map((g) => g.dataset.depth)).toEqual(['0', '1', '2'].slice(0, grids.length));
+      expect(grids.length).toBeGreaterThanOrEqual(2);
+      for (const g of grids) {
+        const names = [...g.querySelectorAll<HTMLElement>('.run-pick .nm')].map((e) => e.textContent!);
+        expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })));
+      }
     }
+    const head = document.querySelector<HTMLElement>('#runView .run-picker[data-picker="Balls"] .run-depth-heading')!;
+    expect(head.textContent).toMatch(/^Basic \(\d+\)$/);
+  });
+
+  it('flags the missing component of a one-away evolution', () => {
+    const vm = drive({ type: 'toggleRunItem', id: 'burn' });
+    const missing = new Set(vm.run.oneAway.flatMap((o) => o.missing));
+    expect(missing.size).toBeGreaterThan(0);
+    const flagged = [...document.querySelectorAll<HTMLElement>('#runView .run-pick.needed')].map((e) => e.dataset.id);
+    expect(new Set(flagged)).toEqual(missing);
+    expect(document.querySelector('#runView .run-pick.needed[data-id="burn"]')).toBeNull();
   });
 });

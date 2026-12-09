@@ -1194,6 +1194,19 @@ footer a { color: var(--gold); }
 .run-pick img { image-rendering: auto; }
 .run-pick:hover { border-color: var(--gold-dim); }
 .run-pick.held { border-color: var(--gold); box-shadow: 0 0 8px var(--glow); }
+/* missing component of a one-away evolution: dashed green outline + dot */
+.run-pick.needed { border: 1px dashed var(--green); position: relative; }
+.run-pick.needed::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+}
+.run-picker .run-depth-heading { font-size: 13px; margin: 12px 0 6px; }
 
 /* ---------- character build suggestions ---------- */
 
