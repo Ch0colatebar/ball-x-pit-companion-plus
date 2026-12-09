@@ -58,6 +58,7 @@ import { verdictFor, type Item, type Verdict } from './synergy';
 import { createPlanState } from './plan-state';
 import type { PlanAction, PlanLimits, PlanState } from './plan-state';
 import type { SharedSnapshot } from './plan-codec';
+import { t } from './i18n';
 import { adviseRun, applyEvolution, type RunOption } from './run-advisor';
 import { suggestBuild, type BuildSuggestions } from './build-suggest';
 
@@ -229,6 +230,11 @@ export type ToggleAction = Extract<
  *  Baby Ball is not one (research: it is not an upgrade entity). */
 const FUSION_BALLS = fusionBalls();
 
+/** Search on a name matches the English name or the displayed (translated)
+ *  one, so a French reader can type "Soleil" as well as "Sun". */
+const nameMatches = (name: string, q: string): boolean =>
+  name.toLowerCase().includes(q) || t(name).toLowerCase().includes(q);
+
 /** Both max-2 selections (characters, fusion picks) show this when full —
  *  the sticky-toggle semantics are shared, so is the wording. The fusion
  *  panel keeps the same literal in src/fusion-panel.ts (its hint is derived
@@ -393,7 +399,7 @@ export function createViewState({ editions }: ViewStateOptions = {}) {
           selected: selectedId === item.id,
           related: !!selectedId && selectedId !== item.id && related.has(item.id),
           dimmed: !!selectedId && !related.has(item.id),
-          filtered: !!q && !(item.name.toLowerCase().includes(q) || item.effects.toLowerCase().includes(q)),
+          filtered: !!q && !(nameMatches(item.name, q) || item.effects.toLowerCase().includes(q)),
           hidden,
           verdict: v,
           availability: !hidden && passive ? availabilityOf(passive) : null,
@@ -408,7 +414,7 @@ export function createViewState({ editions }: ViewStateOptions = {}) {
       const blockedBy = held && ch.cannotPair.includes(held.id) ? held.name : null;
       charCards.set(ch.id, {
         selected: selectedChars.has(ch.id),
-        filtered: !!charQ && !(ch.name.toLowerCase().includes(charQ) || ch.quirk.toLowerCase().includes(charQ) || (ch.baseBallId && itemFor(ch.baseBallId)?.name.toLowerCase().includes(charQ) || false)),
+        filtered: !!charQ && !(nameMatches(ch.name, charQ) || ch.quirk.toLowerCase().includes(charQ) || (ch.baseBallId && itemFor(ch.baseBallId)?.name.toLowerCase().includes(charQ) || false)),
         hidden: !isEditionEnabled(enabledEditions, ch.edition),
         blocked: blockedBy !== null,
         blockedBy,
@@ -418,7 +424,7 @@ export function createViewState({ editions }: ViewStateOptions = {}) {
       const pick = picks.indexOf(b.id);
       fusionRows.set(b.id, {
         slot: pick === 0 ? 1 : pick === 1 ? 2 : null,
-        filtered: !!fusionQ && !b.name.toLowerCase().includes(fusionQ),
+        filtered: !!fusionQ && !nameMatches(b.name, fusionQ),
         hidden: !isEditionEnabled(enabledEditions, b.edition),
       });
     }
@@ -526,7 +532,7 @@ export function createViewState({ editions }: ViewStateOptions = {}) {
     for (const item of [...BALLS, ...PASSIVES] as Item[]) {
       picks.set(item.id, {
         held: heldSet.has(item.id),
-        filtered: !!q && !(item.name.toLowerCase().includes(q) || item.effects.toLowerCase().includes(q)),
+        filtered: !!q && !(nameMatches(item.name, q) || item.effects.toLowerCase().includes(q)),
         hidden: !isEditionEnabled(enabledEditions, item.edition),
       });
     }

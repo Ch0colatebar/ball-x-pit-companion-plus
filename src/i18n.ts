@@ -15,10 +15,13 @@
 // wins, else the browser language (French for any `fr*`), else English.
 // Switching language stores the choice and reloads (src/shell.ts). Game
 // content (ball, passive and character names, effect and quirk text) stays
-// in English: it is wiki / datamine text, and the game's own French names
-// are not in the fact base. The site's own one-line character quirk
-// summaries are translated.
+// in English except for names: ball, passive and character names use the
+// game's own French names (src/i18n-fr-names.ts, generated from the game's
+// localization tables), including inside composed text such as "A × B" or
+// "Only A or B can use this.". Effect text stays in English (the wiki's
+// numbers). The site's own one-line character quirk summaries are translated.
 import { FR, FR_FRAGMENTS, FR_PATTERNS } from './i18n-fr';
+import { FR_NAMES } from './i18n-fr-names';
 
 export type Locale = 'en' | 'fr';
 export const LOCALES: readonly Locale[] = ['en', 'fr'];
@@ -46,6 +49,23 @@ export function setLocale(locale: Locale): void {
   current = locale;
 }
 
+/** English catalog names, longest first, for in-text replacement. */
+const NAME_KEYS = Object.keys(FR_NAMES).sort((a, b) => b.length - a.length);
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const NAME_RE = new RegExp(`(?<![\\w'])(${NAME_KEYS.map(escape).join('|')})(?![\\w'])`, 'g');
+const CHAR_KEYS = NAME_KEYS.filter((k) => k.startsWith('The '));
+const CHAR_RE = new RegExp(`(${CHAR_KEYS.map(escape).join('|')})(?=:)`, 'g');
+
+/** Replace every catalog name inside a piece of composed text. */
+export function translateNames(text: string): string {
+  return text.replace(NAME_RE, (n) => FR_NAMES[n] ?? n);
+}
+
+/** A captured name or name list ("A, B, or C"): names and the joining
+ *  words in French. */
+const translateList = (text: string): string =>
+  translateNames(text).replace(/,? or /g, ' ou ').replace(/,? and /g, ' et ');
+
 const fill = (text: string, params?: Record<string, string | number>): string =>
   params ? text.replace(/\{(\w+)\}/g, (m, k: string) => (k in params ? String(params[k]) : m)) : text;
 
@@ -56,19 +76,26 @@ export function translateText(text: string): string {
   const core = text.trim();
   if (!core) return text;
   // source markup wraps lines: look keys up with whitespace collapsed
-  let out = FR[core] ?? FR[core.replace(/\s+/g, ' ')];
+  const exact = FR[core] ?? FR[core.replace(/\s+/g, ' ')];
+  // a French sentence may still name balls or characters in English
+  let out: string | undefined = exact !== undefined ? translateNames(exact) : FR_NAMES[core];
   if (out === undefined) {
-    for (const [re, rep] of FR_PATTERNS) {
-      if (re.test(core)) { out = core.replace(re, rep); break; }
+    // editorial fragments only inside verdict-note text ("The <Character>:
+    // note"), so game text is never half-translated; the "Character:"
+    // prefixes take the game's French character names
+    let base = core;
+    if (/(^|[·—\n] ?)The [^:\n]+: /.test(core)) {
+      for (const [en, fr] of FR_FRAGMENTS) if (base.includes(en)) base = base.split(en).join(fr);
+      base = base.replace(CHAR_RE, (n) => FR_NAMES[n] ?? n);
     }
-  }
-  // editorial fragments only inside verdict-note text ("The <Character>:
-  // note"), so a character's quirk text (game content) is never half-translated
-  const base = out ?? core;
-  if (/(^|[·—\n] ?)The [^:\n]+: /.test(base)) {
-    let frag = base;
-    for (const [en, fr] of FR_FRAGMENTS) if (frag.includes(en)) frag = frag.split(en).join(fr);
-    if (frag !== base) out = frag;
+    for (const [re, rep] of FR_PATTERNS) {
+      if (re.test(base)) {
+        // captured pieces are names or name lists: translate the names in them
+        out = base.replace(re, (...m: string[]) => rep.replace(/\$(\d)/g, (_, i: string) => translateList(m[Number(i)] ?? '')));
+        break;
+      }
+    }
+    if (out === undefined && base !== core) out = base;
   }
   if (out === undefined) return text;
   const lead = text.slice(0, text.indexOf(core));
@@ -81,7 +108,9 @@ export function translateText(text: string): string {
 export function t(text: string, params?: Record<string, string | number>): string {
   if (getLocale() !== 'fr') return fill(text, params);
   const exact = FR[text];
-  return exact !== undefined ? fill(exact, params) : translateText(fill(text, params));
+  if (exact === undefined) return translateText(fill(text, params));
+  const named = params && Object.fromEntries(Object.entries(params).map(([k, v]) => [k, typeof v === 'string' ? translateNames(v) : v]));
+  return fill(translateNames(exact), named);
 }
 
 const ATTRS = ['title', 'placeholder', 'aria-label'] as const;

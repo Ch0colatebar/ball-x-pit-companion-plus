@@ -43,8 +43,10 @@ synergy verdicts, as a static site that works offline.
   passives worth taking, and what to avoid (from the same editorial synergy
   model as the red/green badges).
 - **English / French interface.** A language switch in the header (defaults
-  to the browser language). Game content (ball, passive and character names,
-  effect text) stays in English as the wiki and datamine have it.
+  to the browser language). Ball, passive and character names use the game's
+  own French names (generated from the game's localization tables by
+  `scripts/extract-fr-names.py`); effect text stays in English as the wiki and
+  datamine have it.
 - **Base / expansion content filter.** Two checkboxes per screen (one per
   edition, base-game on by default) hide expansion content across the Balls,
   Passives, Fusions, Characters, and Plan screens. Hidden content is dropped,
