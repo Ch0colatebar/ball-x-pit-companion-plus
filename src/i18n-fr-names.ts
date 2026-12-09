@@ -120,7 +120,7 @@ export const FR_NAMES: Record<string, string> = {
   "Werewolf": "Loup-garou",
   "Wolfpack": "Meute",
   "Wraith": "Spectre",
-  "X Ray": "<nobr>Rayon X</nobr>",
+  "X Ray": "Rayon X",
   "Zombie": "Zombie",
   // passives
   "Ancient Ladle": "Louche antique",

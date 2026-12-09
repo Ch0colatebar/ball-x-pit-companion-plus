@@ -11,7 +11,7 @@ import type { Reconcile } from './reconcile';
 import { icon } from './dom';
 import type { Suggestion } from '../build-suggest';
 import type { ViewModel } from '../view-state';
-import { t } from '../i18n';
+import { t, getLocale } from '../i18n';
 import { CHARACTERS } from '../data/characters';
 import { duoOf, duoTitle, partnersFor, type Partner } from '../character-duos';
 
@@ -120,7 +120,10 @@ export function createSuggestions({ attachToast, emitAction, reconcile }: Painte
         const duo = ids.length ? duoBlock(ids, partners) : null;
         const duoNote = document.createElement('p');
         duoNote.className = 'run-note';
-        duoNote.textContent = t('Duos recommended by the community (Dexerto, ScreenRant, Steam); the number is how many sources cite them. Click a partner to add it.');
+        // chosen by locale, not t(): t() would translate "Steam" as the ball name
+        duoNote.textContent = getLocale() === 'fr'
+          ? 'Duos conseillés par la communauté (Dexerto, ScreenRant, forum Steam) ; le chiffre indique combien de sources les citent. Clique sur un partenaire pour l\u2019ajouter.'
+          : 'Duos recommended by the community (Dexerto, ScreenRant, Steam forum); the number is how many sources cite them. Click a partner to add it.';
         const parts: HTMLElement[] = [];
         if (duo) parts.push(duo, ...(ids.length === 1 ? [duoNote] : []));
         if (!empty) parts.push(head, note, grid);
