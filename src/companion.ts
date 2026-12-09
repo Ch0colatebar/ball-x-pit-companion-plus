@@ -29,6 +29,7 @@ import { createRenderer } from './renderer';
 import { restore, save } from './plan-session';
 import { createShell, type ShellPorts } from './shell';
 import { sectionFromHash } from './companion-core';
+import { installTranslator, t } from './i18n';
 
 /** The environment touchpoints the island needs, injected so the startup
  *  sequence is callable outside a browser. The real implementations live in
@@ -86,6 +87,8 @@ export function startIsland(ports: IslandPorts): () => void {
   // that only touch transient state (search keystrokes, Esc clears) do not
   // rewrite storage. The renderer's emit callback routes built-in clicks
   // back through the same pipeline.
+  // French: translate the shell now and everything painted later (src/i18n.ts)
+  const stopTranslator = installTranslator(document.body);
   const renderer = createRenderer({ emit: (action) => update(action) });
   function update(action: Action) {
     const vm = view.dispatch(action);
@@ -154,6 +157,7 @@ export function startIsland(ports: IslandPorts): () => void {
     shell.destroy();
     removeEventListener('hashchange', applyHash);
     renderer.destroy();
+    stopTranslator();
     if (activeStop === stop) activeStop = null;
   };
   activeStop = stop;
@@ -173,7 +177,8 @@ function realPorts(): IslandPorts {
       replaceState: (url) => { history.replaceState(null, '', url); },
     },
     copy: (text) => navigator.clipboard?.writeText(text),
-    promptCopy: (text) => { window.prompt('Copy the plan link:', text); },
+    promptCopy: (text) => { window.prompt(t('Copy the plan link:'), text); },
+    reload: () => location.reload(),
     prefersLight: () => matchMedia('(prefers-color-scheme: light)').matches,
   };
 }

@@ -21,6 +21,7 @@ import { isEdition } from './edition-gate';
 import { planLink } from './share';
 import { isClearExempt } from './clear-exempt';
 import { ESC_EXEMPT_SELECTOR, shouldClear, themeFromStorage } from './companion-core';
+import { getLocale, LANG_KEY, t } from './i18n';
 
 /** The environment touchpoints the shell needs, injected so the adapter is
  *  callable outside a browser. The island's full IslandPorts extends this
@@ -44,6 +45,9 @@ export interface ShellPorts {
   promptCopy(text: string): void;
   /** `matchMedia('(prefers-color-scheme: light)').matches`. */
   prefersLight(): boolean;
+  /** `location.reload()` — the language switch applies on reload. Optional:
+   *  absent, the choice is stored and applies on the next visit. */
+  reload?(): void;
 }
 
 /** Everything createShell needs: the environment ports, the island's
@@ -91,6 +95,19 @@ export function createShell({ ports, dispatch, snapshot }: ShellOptions): Shell 
     ports.storage.setItem('theme', next);
     applyTheme(next);
   });
+
+  // ---------- language ----------
+
+  // The switch reflects the page's locale; a change stores the choice and
+  // reloads, so every built-once text is rebuilt in the new language.
+  const langSwitch = document.getElementById('langSwitch') as HTMLSelectElement | null;
+  if (langSwitch) {
+    langSwitch.value = getLocale();
+    listen(langSwitch, 'change', () => {
+      ports.storage.setItem(LANG_KEY, langSwitch.value);
+      ports.reload?.();
+    });
+  }
 
   // ---------- routing (the island owns hashchange; the shell owns the DOM) ----------
 
@@ -163,7 +180,7 @@ export function createShell({ ports, dispatch, snapshot }: ShellOptions): Shell 
     const url = planLink(ports.location.origin(), ports.location.pathname(), snapshot());
     const flash = () => {
       if (destroyed) return; // a clipboard promise that settles after teardown
-      shareBtn.textContent = 'Copied!';
+      shareBtn.textContent = t('Copied!');
       if (flashTimer !== null) clearTimeout(flashTimer);
       flashTimer = setTimeout(() => {
         shareBtn.textContent = idleShareLabel;
