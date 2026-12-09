@@ -1,6 +1,11 @@
-# Ball x Pit Companion
+# Ball x Pit Companion+
 
-**🔗 Live site: [tomaskir.github.io/ball-x-pit-companion](https://tomaskir.github.io/ball-x-pit-companion/)**
+**🔗 Live site: [ch0colatebar.github.io/ball-x-pit-companion-plus](https://ch0colatebar.github.io/ball-x-pit-companion-plus/)**
+
+A fork of [tomaskir/ball-x-pit-companion](https://github.com/tomaskir/ball-x-pit-companion)
+(original site: [tomaskir.github.io/ball-x-pit-companion](https://tomaskir.github.io/ball-x-pit-companion/))
+that adds a mid-run **Run** screen, per-character **build suggestions**, a
+**French interface**, and confidence notes on expansion fusions.
 
 A fan-made companion for **BALL x PIT**, the breakout-style survival roguelite by
 Kenny Sun and Friends (Devolver Digital, October 2025). It maps every ball

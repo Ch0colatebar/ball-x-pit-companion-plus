@@ -16,6 +16,7 @@ export const FR: Record<string, string> = {
   'Plan': 'Plan',
   'Run': 'En partie',
   'Companion': 'Compagnon',
+  'Companion+': 'Compagnon+',
   'Sections': 'Sections',
   'Toggle theme': 'Changer de thème',
   'GitHub repository': 'Dépôt GitHub',
