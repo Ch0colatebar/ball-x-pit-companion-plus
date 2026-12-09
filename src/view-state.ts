@@ -58,6 +58,8 @@ import { verdictFor, type Item, type Verdict } from './synergy';
 import { createPlanState } from './plan-state';
 import type { PlanAction, PlanLimits, PlanState } from './plan-state';
 import type { SharedSnapshot } from './plan-codec';
+import { adviseRun, applyEvolution, type RunOption } from './run-advisor';
+import { suggestBuild, type BuildSuggestions } from './build-suggest';
 
 export interface TileState {
   selected: boolean;
@@ -137,10 +139,30 @@ export interface ViewModel {
    *  notation and the build graph consume these; a recipe with a hidden
    *  component disappears while the item stays). Keyed by catalog id. */
   availableRecipes: Map<string, string[][]>;
+  /** The mid-run screen — see RunViewState. */
+  run: RunViewState;
+  /** The character screen's ranked build suggestions for the selected
+   *  characters (src/build-suggest.ts). */
+  suggestions: BuildSuggestions;
+}
+
+/** One picker tile on the mid-run screen: held or not, search-filtered,
+ *  edition-hidden. */
+export interface RunPickState { held: boolean; filtered: boolean; hidden: boolean; }
+/** A run option with the selected characters' verdict on its result. */
+export interface RunOptionView extends RunOption { verdict: Verdict | null; }
+/** The mid-run screen: what the player holds now and what that unlocks
+ *  (src/run-advisor.ts). `held` is in pick order, split by namespace. */
+export interface RunViewState {
+  heldBalls: Item[];
+  heldPassives: Item[];
+  picks: Map<string, RunPickState>;
+  ready: RunOptionView[];
+  oneAway: RunOptionView[];
 }
 // The build-graph view type is build-graph.ts's; the ViewModel's
 // `buildGraph` field imports it from there.
-export type Section = 'balls' | 'passives' | 'characters' | 'fusions' | 'plan';
+export type Section = 'balls' | 'passives' | 'characters' | 'fusions' | 'plan' | 'run';
 export type Action =
   | { type: 'toggleItem'; id: string }
   | { type: 'toggleChar'; id: string }
@@ -179,7 +201,17 @@ export type Action =
    *  the same drop invariant runs — entries the share's own editions hide
    *  are dropped. `notify` is true for a share restore: the loss notice fires
    *  then, but not on a plain startup restore. */
-  | { type: 'hydrate'; shared: SharedSnapshot; notify?: boolean };
+  | { type: 'hydrate'; shared: SharedSnapshot; notify?: boolean }
+  /** Mid-run screen: hold / drop one ball or passive. */
+  | { type: 'toggleRunItem'; id: string }
+  /** Mid-run screen: evolve a ready option — its recipe components are
+   *  consumed and the result is held instead. A no-op unless ready. */
+  | { type: 'runEvolve'; id: string }
+  /** Mid-run screen: drop everything held (a new run). */
+  | { type: 'clearRun' }
+  /** Restore the held list (the island's separate run storage). Unknown
+   *  ids are ignored; edition-hidden ones are dropped. */
+  | { type: 'hydrateRun'; ids: readonly string[] };
 
 /** The actions the renderer's click handlers produce and hand back through
  *  the build seam's `emit` callback (the island dispatches them verbatim).
@@ -190,7 +222,7 @@ export type Action =
  *  Clear and Share.) */
 export type ToggleAction = Extract<
   Action,
-  { type: 'toggleItem' | 'toggleChar' | 'toggleFusion' | 'swapFusion' | 'togglePlanItem' | 'togglePlanFusion' | 'toggleGraphFocus' | 'toggleGraphCollapse' | 'toggleGraphDone' }
+  { type: 'toggleItem' | 'toggleChar' | 'toggleFusion' | 'swapFusion' | 'togglePlanItem' | 'togglePlanFusion' | 'toggleGraphFocus' | 'toggleGraphCollapse' | 'toggleGraphDone' | 'toggleRunItem' | 'runEvolve' }
 >;
 
 /** Balls offered by the fusion pick list: all fusable upgrade entities.
@@ -229,7 +261,7 @@ export function createViewState({ editions }: ViewStateOptions = {}) {
   /** Per-screen search queries — each section has its own search box, so
    *  each keeps its own query, independent of every other screen's. The
    *  plan screen has no search box; its key only completes the record. */
-  const queries: Record<Section, string> = { balls: '', passives: '', characters: '', fusions: '', plan: '' };
+  const queries: Record<Section, string> = { balls: '', passives: '', characters: '', fusions: '', plan: '', run: '' };
   /** The plan's state — upgrade toggle, planned balls/passives/fused pairs,
    *  and the PlanState derivation. The plan's characters are the shared
    *  selectedChars below: handed in on every derive/snapshot, cleared by
@@ -256,6 +288,25 @@ export function createViewState({ editions }: ViewStateOptions = {}) {
   let graphFocus: string | null = null;
   const graphCollapsed = { balls: false, passives: false };
   const graphDone = new Set<string>();
+  /** The mid-run screen's held items (either namespace, pick order). No
+   *  capacity: the player tells us what they hold; the screen shows counts. */
+  const runHeld = createPickList<string, string>({
+    resolve: (id) => (itemFor(id) ? id : undefined),
+    key: (id) => id,
+    hasRoom: () => true,
+  });
+  /** The current run advice over the visible catalog (recomputed per derive). */
+  const runAdvice = () => {
+    const visibleAll: Item[] = [...visibleItems(BALLS, enabledEditions), ...visibleItems(PASSIVES, enabledEditions)];
+    return adviseRun({
+      items: visibleAll,
+      held: new Set(runHeld.list()),
+      recipesOf: (item) =>
+        isPassive(item.id)
+          ? filterRecipes(item, enabledEditions, (id) => passiveMap.get(id))
+          : filterRecipes(item, enabledEditions, (id) => ballMap.get(id)),
+    });
+  };
 
   /** Enforce the filter's no-hidden-live-state invariant: drop selected
    *  characters, fusion picks, plan entries, and fused pairs whose edition is
@@ -280,6 +331,13 @@ export function createViewState({ editions }: ViewStateOptions = {}) {
     dropped += picksBefore.length - fusionPicks.list().length;
 
     dropped += plan.dropHidden(enabledEditions);
+
+    const heldBefore = runHeld.list();
+    runHeld.restore(heldBefore.filter((id) => {
+      const item = itemFor(id);
+      return item !== undefined && visible(item);
+    }));
+    dropped += heldBefore.length - runHeld.list().length;
 
     if (selectedId) {
       const selected = itemFor(selectedId);
@@ -306,6 +364,7 @@ export function createViewState({ editions }: ViewStateOptions = {}) {
     const passiveQ = queries.passives.trim().toLowerCase();
     const charQ = queries.characters.trim().toLowerCase();
     const fusionQ = queries.fusions.trim().toLowerCase();
+    const runQ = queries.run.trim().toLowerCase();
     // The plan state is derived before the tiles because passive availability
     // reads the character-overlaid passive slot limit (zero slots is a limit,
     // not a per-passive rule).
@@ -447,6 +506,39 @@ export function createViewState({ editions }: ViewStateOptions = {}) {
         fusionBalls: visibleItems(FUSION_BALLS, enabledEditions),
       },
       availableRecipes: availableRecipeMap,
+      run: deriveRun(chars, runQ),
+      suggestions: suggestBuild({
+        chars,
+        balls: visibleItems(BALLS, enabledEditions),
+        passives: visibleItems(PASSIVES, enabledEditions),
+        ballGraph,
+        passiveUsable: (p) => !availabilityOf(p as Passive).unavailable,
+      }),
+    };
+  };
+
+  /** The mid-run screen's view: held items, picker states, and the advice
+   *  with the selected characters' verdict on each result. */
+  const deriveRun = (chars: readonly Character[], q: string): RunViewState => {
+    const held = runHeld.list();
+    const heldSet = new Set(held);
+    const picks = new Map<string, RunPickState>();
+    for (const item of [...BALLS, ...PASSIVES] as Item[]) {
+      picks.set(item.id, {
+        held: heldSet.has(item.id),
+        filtered: !!q && !(item.name.toLowerCase().includes(q) || item.effects.toLowerCase().includes(q)),
+        hidden: !isEditionEnabled(enabledEditions, item.edition),
+      });
+    }
+    const advice = runAdvice();
+    const withVerdict = (o: RunOption): RunOptionView => ({ ...o, verdict: verdictFor(o.item, chars) });
+    const items = held.map((id) => itemFor(id)!).filter(Boolean);
+    return {
+      heldBalls: items.filter((i) => !isPassive(i.id)),
+      heldPassives: items.filter((i) => isPassive(i.id)),
+      picks,
+      ready: advice.ready.map(withVerdict),
+      oneAway: advice.oneAway.map(withVerdict),
     };
   };
 
@@ -455,6 +547,11 @@ export function createViewState({ editions }: ViewStateOptions = {}) {
      *  selection — the island saves to localStorage and encodes into share
      *  links. Each module supplies its half, so the island never re-extracts
      *  ids from the resolved view model. */
+    /** The mid-run held list — persisted by the island under its own key,
+     *  separate from the plan snapshot (a run is not part of a share link). */
+    runSnapshot(): string[] {
+      return [...runHeld.list()];
+    },
     sharedSnapshot(): SharedSnapshot {
       return {
         plan: plan.snapshot(),
@@ -548,6 +645,17 @@ export function createViewState({ editions }: ViewStateOptions = {}) {
           if (!action.notify) editionDroppedCount = 0;
           break;
         case 'search': queries[action.section] = action.query; break;
+        case 'toggleRunItem': runHeld.toggle(action.id); break;
+        case 'runEvolve': {
+          const option = runAdvice().ready.find((o) => o.item.id === action.id);
+          if (option) runHeld.restore(applyEvolution(runHeld.list(), option));
+          break;
+        }
+        case 'clearRun': runHeld.restore([]); break;
+        case 'hydrateRun':
+          runHeld.restore([...action.ids]);
+          dropHiddenEntries();
+          break;
         case 'clear':
           if (action.section === 'balls' || action.section === 'passives') selectedId = null;
           else if (action.section === 'characters') selectedChars.restore([]);

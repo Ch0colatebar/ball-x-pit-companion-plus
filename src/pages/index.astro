@@ -37,6 +37,8 @@ const faviconUrl = `${import.meta.env.BASE_URL}/favicon.ico`;
         <button class="tab-btn" data-section="characters">Characters</button>
         <span class="tab-sep" aria-hidden="true"></span>
         <button class="tab-btn" data-section="plan">Plan</button>
+        <span class="tab-sep" aria-hidden="true"></span>
+        <button class="tab-btn" data-section="run">Run</button>
       </nav>
       <div class="chips" id="charChips"></div>
       <span class="hint" id="slotHint"></span>
@@ -90,6 +92,7 @@ const faviconUrl = `${import.meta.env.BASE_URL}/favicon.ico`;
             <label><input type="checkbox" class="edition-toggle" data-edition="dlc-risen-ballbylon"> Risen Ballbylon</label>
           </fieldset>
         </div>
+        <div id="charSuggestions" class="suggestions" data-clear-exempt hidden></div>
         <div id="charactersGrid" class="char-grid"></div>
       </div>
       <div class="section-view" data-section="fusions" hidden>
@@ -128,6 +131,21 @@ const faviconUrl = `${import.meta.env.BASE_URL}/favicon.ico`;
           </fieldset>
         </div>
         <div id="planView"></div>
+      </div>
+      <div class="section-view" data-section="run" hidden>
+        <!-- the mid-run screen: what the player holds now → what it unlocks.
+             Search filters the pickers; New run is static shell chrome the
+             shell wires (clearRun). -->
+        <div class="screen-toolbar">
+          <input class="screen-search" data-section="run" data-clear-exempt id="search-run" type="search" placeholder="Search name or effect…" autocomplete="off" />
+          <button id="runClear" class="plan-btn" data-clear-exempt>New run</button>
+          <fieldset class="edition-filter" data-clear-exempt>
+            <legend>Editions</legend>
+            <label><input type="checkbox" class="edition-toggle" data-edition="base-game"> Base game</label>
+            <label><input type="checkbox" class="edition-toggle" data-edition="dlc-risen-ballbylon"> Risen Ballbylon</label>
+          </fieldset>
+        </div>
+        <div id="runView"></div>
       </div>
     </main>
 

@@ -126,8 +126,8 @@ describe('per-screen search', () => {
 describe('edition filter checkboxes', () => {
   it('every screen toolbar carries one labelled Editions group with both checkboxes', () => {
     const groups = [...document.querySelectorAll<HTMLElement>('.edition-filter')];
-    // one per screen: balls, passives, characters, fusions, plan
-    expect(groups).toHaveLength(5);
+    // one per screen: balls, passives, characters, fusions, plan, run
+    expect(groups).toHaveLength(6);
     for (const group of groups) {
       expect(group.querySelector('legend')!.textContent).toBe('Editions');
       const inputs = [...group.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
@@ -135,7 +135,7 @@ describe('edition filter checkboxes', () => {
       expect(inputs.map((i) => i.closest('label')!.textContent!.trim())).toEqual(['Base game', 'Risen Ballbylon']);
     }
     // the controls sit in each screen's toolbar, never the shell header
-    for (const section of ['balls', 'passives', 'characters', 'fusions', 'plan']) {
+    for (const section of ['balls', 'passives', 'characters', 'fusions', 'plan', 'run']) {
       const view = sectionView(section);
       expect(view.querySelector('.edition-filter'), `${section} has the filter`).toBeTruthy();
       expect(document.querySelector('header .edition-filter'), 'not in the header').toBeNull();

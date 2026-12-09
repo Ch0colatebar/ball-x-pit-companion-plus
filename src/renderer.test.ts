@@ -782,8 +782,8 @@ describe('edition filter chrome (jsdom, through paint())', () => {
   afterEach(() => vi.useRealTimers());
 
   it('paints every screen\'s checkbox group from the enabled editions', () => {
-    // the five groups are separate DOM controls but one state: all in sync
-    expect(toggles()).toHaveLength(10);
+    // the six groups are separate DOM controls but one state: all in sync
+    expect(toggles()).toHaveLength(12);
     expect(toggles().every((t) => t.checked === (t.dataset.edition === 'base-game'))).toBe(true);
 
     drive({ type: 'toggleEdition', edition: 'dlc-risen-ballbylon' });

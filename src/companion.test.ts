@@ -623,3 +623,41 @@ describe('island lifecycle (disposal and re-start)', () => {
     expect(document.querySelector<HTMLElement>('.section-view[data-section="balls"]')!.hidden).toBe(false);
   });
 });
+
+// ---------- the mid-run screen's own storage ----------
+
+describe('mid-run held list persistence', () => {
+  it('restores the stored run and saves picker clicks under its own key', async () => {
+    const { RUN_KEY } = await import('./companion');
+    const t = stubPorts({ stored: { [RUN_KEY]: JSON.stringify(['burn', 'nope']) }, hash: '#/run' });
+    start(t.ports);
+    expect(document.querySelector<HTMLElement>('#runView .run-pick[data-id="burn"]')!.classList.contains('held')).toBe(true);
+    document.querySelector<HTMLElement>('#runView .run-pick[data-id="flash"]')!.click();
+    expect(JSON.parse(t.store.get(RUN_KEY)!)).toEqual(['burn', 'flash']);
+    // the plan snapshot is untouched by run clicks
+    expect(t.savedPlan()?.plan.balls ?? []).toEqual([]);
+  });
+
+  it('a stored plan restore does not overwrite the stored run (bug: the plan hydrate saved an empty run first)', async () => {
+    const { RUN_KEY } = await import('./companion');
+    const t = stubPorts({ stored: { [RUN_KEY]: JSON.stringify(['burn']), [PLAN_KEY]: JSON.stringify(emptyShared) } });
+    start(t.ports);
+    expect(JSON.parse(t.store.get(RUN_KEY)!)).toEqual(['burn']);
+    expect(document.querySelector<HTMLElement>('#runView .run-pick[data-id="burn"]')!.classList.contains('held')).toBe(true);
+  });
+
+  it('corrupt run storage reads as an empty run', async () => {
+    const { RUN_KEY } = await import('./companion');
+    const t = stubPorts({ stored: { [RUN_KEY]: '{oops' } });
+    expect(() => start(t.ports)).not.toThrow();
+    expect(document.querySelectorAll('#runView .run-pick.held')).toHaveLength(0);
+  });
+
+  it('New run clears the held list', async () => {
+    const { RUN_KEY } = await import('./companion');
+    const t = stubPorts({ stored: { [RUN_KEY]: JSON.stringify(['burn']) } });
+    start(t.ports);
+    document.getElementById('runClear')!.click();
+    expect(JSON.parse(t.store.get(RUN_KEY)!)).toEqual([]);
+  });
+});

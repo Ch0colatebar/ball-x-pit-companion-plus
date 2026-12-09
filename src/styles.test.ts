@@ -69,17 +69,17 @@ describe('global stylesheet', () => {
     expect(rulesFor(globalCss(), '.app-version').length, '.app-version has a rule').toBeGreaterThan(0);
   });
 
-  it('top menu: title, separator, then Balls/Fusions/Passives/Characters/Plan with group separators', () => {
+  it('top menu: title, separator, then Balls/Fusions/Passives/Characters/Plan/Run with group separators', () => {
     // pins the requested menu order and the title↔button vertical alignment
     // (the h1's default heading line-height made it taller than .tab-btn)
     const doc = shellDoc();
     const nav = doc.querySelector('nav.tabs')!;
     expect(nav).toBeTruthy();
     const order = [...nav.querySelectorAll<HTMLElement>('[data-section]')].map((el) => el.dataset.section);
-    expect(order).toEqual(['balls', 'fusions', 'passives', 'characters', 'plan']);
-    // separators inside the nav split the four groups (Plan sits in its own
-    // group behind a separator)…
-    expect(nav.querySelectorAll('.tab-sep')).toHaveLength(3);
+    expect(order).toEqual(['balls', 'fusions', 'passives', 'characters', 'plan', 'run']);
+    // separators inside the nav split the five groups (Plan and Run each sit
+    // in their own group behind a separator)…
+    expect(nav.querySelectorAll('.tab-sep')).toHaveLength(4);
     // …and one more sits between the title and the nav
     expect(nav.previousElementSibling!.classList.contains('tab-sep')).toBe(true);
     expect(doc.querySelector('header h1')).toBeTruthy();
@@ -92,7 +92,7 @@ describe('global stylesheet', () => {
     // section-view, data-section naming that section (the island reads it —
     // a typo'd value silently kills that screen's search)
     const doc = shellDoc();
-    const sections = ['balls', 'passives', 'characters', 'fusions'];
+    const sections = ['balls', 'passives', 'characters', 'fusions', 'run'];
     for (const s of sections) {
       const view = doc.querySelector(`.section-view[data-section="${s}"]`);
       expect(view, `${s} view exists`).toBeTruthy();

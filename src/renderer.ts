@@ -58,6 +58,8 @@ import { createPlan } from './renderer/plan';
 import { createBuildGraphs } from './renderer/build-graphs';
 import { createSelectionBoxes } from './renderer/selection-box';
 import { createEditionFilter } from './renderer/edition-filter';
+import { createRun } from './renderer/run';
+import { createSuggestions } from './renderer/suggestions';
 
 export { FUSION_PANEL_SKELETON, FUSION_PANEL_SELECTORS } from './renderer/fusion-screen';
 
@@ -107,6 +109,8 @@ export function createRenderer(options: BuildOptions): Renderer {
   const graphs = createBuildGraphs({ emitAction: seam.emitAction, reconcile });
   const selection = createSelectionBoxes({ emitAction: seam.emitAction });
   const editionFilter = createEditionFilter();
+  const run = createRun({ ...seam, reconcile });
+  const suggestions = createSuggestions({ ...seam, reconcile });
   let built = false;
   let destroyed = false;
 
@@ -121,6 +125,7 @@ export function createRenderer(options: BuildOptions): Renderer {
       plan.build();
       graphs.build();
       selection.build();
+      run.build();
       built = true;
     },
     paint(vm) {
@@ -134,6 +139,8 @@ export function createRenderer(options: BuildOptions): Renderer {
       plan.paint(vm);
       graphs.paint(vm);
       selection.paint(vm);
+      run.paint(vm);
+      suggestions.paint(vm);
     },
     destroy() {
       if (destroyed) return;
@@ -146,6 +153,7 @@ export function createRenderer(options: BuildOptions): Renderer {
       plan.destroy();
       graphs.destroy();
       selection.destroy();
+      run.destroy();
       editionFilter.destroy();
       built = false;
     },

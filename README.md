@@ -28,6 +28,15 @@ synergy verdicts, as a static site that works offline.
   toggle and per-character quirks), see per-entry synergy verdicts and
   over-limit marks, and get a build graph of every component to farm. Share a
   plan as a link.
+- **Run screen (mid-run helper)**: mark the balls and passives you hold right
+  now and see which evolutions are ready in the Fusion Reactor (one click
+  evolves them: components consumed, result held) and which are one component
+  away, with the selected characters' synergy verdict on each. The held list
+  survives a reload.
+- **Build suggestions**: pick a character and the Characters screen ranks the
+  evolutions to aim for, the starting balls that open the most of them, the
+  passives worth taking, and what to avoid (from the same editorial synergy
+  model as the red/green badges).
 - **Base / expansion content filter.** Two checkboxes per screen (one per
   edition, base-game on by default) hide expansion content across the Balls,
   Passives, Fusions, Characters, and Plan screens. Hidden content is dropped,

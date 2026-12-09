@@ -147,6 +147,10 @@ export function createShell({ ports, dispatch, snapshot }: ShellOptions): Shell 
   // path (the renderer only paints the checked state).
   listen(document.getElementById('planUpgrades')!, 'change', () => dispatch({ type: 'toggleUpgrades' }));
 
+  // The mid-run screen's Clear (a new run) — static shell chrome too.
+  const runClear = document.getElementById('runClear');
+  if (runClear) listen(runClear, 'click', () => dispatch({ type: 'clearRun' }));
+
   // Share encodes the current plan into a link (share.ts's planLink) and
   // copies it. Opening the link hydrates the plan (and replaces the opener's
   // stored plan on the recipient's machine — the link IS the plan). The

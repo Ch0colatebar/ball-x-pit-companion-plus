@@ -21,7 +21,7 @@ import type { Section } from './view-state';
 
 /** The sections a hash may route to — typed as view-state's `Section` (its
  *  owner) so adding one there without updating this list is a compile error. */
-const SECTIONS: Section[] = ['balls', 'passives', 'characters', 'fusions', 'plan'];
+const SECTIONS: Section[] = ['balls', 'passives', 'characters', 'fusions', 'plan', 'run'];
 
 /** Which section a location hash routes to, or null when the hash names no
  *  known section (an unknown hash must not switch screens). The empty hash
@@ -50,7 +50,9 @@ export const ESC_EXEMPT_SELECTOR = 'input';
  *  src/clear-exempt.ts's isClearExempt — the marker lives with the markup
  *  that creates it, so no region list can drift here). */
 export function shouldClear(section: Section, inExemptRegion: boolean): boolean {
-  return section !== 'plan' && !inExemptRegion;
+  // the mid-run held list is the player's live inventory — like the plan,
+  // only its own Clear button wipes it
+  return section !== 'plan' && section !== 'run' && !inExemptRegion;
 }
 
 // ---------- theming ----------

@@ -44,6 +44,19 @@ export interface IslandPorts extends ShellPorts {
   };
 }
 
+/** Storage key of the mid-run held list. */
+export const RUN_KEY = 'ball-x-pit-run';
+
+/** Read a stored held list; anything but an array of strings is empty. */
+function parseRun(raw: string): string[] {
+  try {
+    const v: unknown = JSON.parse(raw);
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
 /** The running island's disposer, module-wide: a second startIsland on the
  *  same document disposes the first instead of double-wiring every control. */
 let activeStop: (() => void) | null = null;
@@ -77,7 +90,21 @@ export function startIsland(ports: IslandPorts): () => void {
   function update(action: Action) {
     const vm = view.dispatch(action);
     save(storage, view.sharedSnapshot());
+    saveRun();
     renderer.paint(vm);
+  }
+
+  // The mid-run held list persists under its own key (a run is not part of
+  // the plan or a share link); written only when it changed. Corrupt storage
+  // reads as an empty run.
+  let lastRun = storage.getItem(RUN_KEY) ?? '[]';
+  // parsed now, before any update() can save the (still empty) run over it
+  const storedRun = parseRun(lastRun);
+  function saveRun() {
+    const next = JSON.stringify(view.runSnapshot());
+    if (next === lastRun) return;
+    lastRun = next;
+    try { storage.setItem(RUN_KEY, next); } catch { /* quota / private mode */ }
   }
 
   // ---------- shell ----------
@@ -112,6 +139,7 @@ export function startIsland(ports: IslandPorts): () => void {
   // null means "leave the URL alone"; an empty string is a real strip target
   if (stripUrl !== null) loc.replaceState(`${loc.pathname()}${stripUrl}`);
   if (restored) update({ type: 'hydrate', shared: restored, notify: fromShare });
+  if (storedRun.length) update({ type: 'hydrateRun', ids: storedRun });
   // initial paint: derive the view model once everything is built
   renderer.paint(view.derive());
 
