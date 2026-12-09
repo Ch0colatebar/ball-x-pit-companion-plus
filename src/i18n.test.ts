@@ -30,13 +30,17 @@ describe('translateText', () => {
     expect(translateText('3 entries removed by edition filter')).toBe('3 entrées retirées par le filtre d’édition');
   });
   it('verdict notes translate inside "The <Character>: note" text, patterns included', () => {
-    expect(translateText('▲ red — The Empty Nester: No baby balls')).toBe('▲ rouge — The Empty Nester: Pas de baby balls');
+    expect(translateText('▲ red — The Empty Nester: No baby balls')).toBe('▲ rouge — The Empty Nester: Pas de béboules');
   });
   it('translates every character quirk whole (never half-translated)', () => {
     for (const c of CHARACTERS) expect(FR[c.quirk], c.name).toBeTruthy();
   });
   it('never half-translates text that is not a verdict note', () => {
     expect(translateText('No baby balls. Something new.')).toBe('No baby balls. Something new.');
+  });
+  it('French says "béboule" for the baby ball, never "baby ball"', () => {
+    expect(translateText('Baby Ball')).toBe('Béboule');
+    for (const v of Object.values(FR)) expect(v.toLowerCase(), v).not.toContain('baby ball');
   });
   it('unknown text is returned unchanged', () => {
     expect(translateText('Burn')).toBe('Burn');
