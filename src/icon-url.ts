@@ -9,3 +9,13 @@ export function iconUrl(base: string, path: string): string {
   }
   return base.replace(/\/$/, '') + '/' + path;
 }
+
+/** The smoothed copy of an icon: public/icons-hd/ mirrors public/icons/
+ *  with each small pixel-art icon enlarged 4x by Scale2x twice
+ *  (scripts/upscale-icons.py), so the browser downsamples it smoothly
+ *  instead of stretching a 27 px sprite by a non-integer factor. Data keeps
+ *  the original `icons/...` paths; only the display swaps the folder. */
+export const HD_ICON_DIR = 'icons-hd/';
+export function hdIconUrl(base: string, path: string): string {
+  return iconUrl(base, path.replace(/^icons\//, HD_ICON_DIR));
+}

@@ -2,13 +2,13 @@
 // join (src/icon-url.ts owns the join), the verdict badge markup the grids
 // and plan entries both paint, and the content filter's empty-screen hint
 // element the grids, characters, and fusion list all build.
-import { iconUrl } from '../icon-url';
+import { hdIconUrl } from '../icon-url';
 import type { Verdict } from '../synergy';
 import { EMPTY_HINT } from './labels';
 
 /** Icons are stored in data as base-relative ("icons/balls/x.png"); the
  *  join with the configured base URL lives in src/icon-url.ts. */
-export const icon = (p: string) => iconUrl(import.meta.env.BASE_URL, p);
+export const icon = (p: string) => hdIconUrl(import.meta.env.BASE_URL, p);
 
 /** The verdict badge the tiles and the plan entries both paint — one
  *  spelling of the class/title contract. */

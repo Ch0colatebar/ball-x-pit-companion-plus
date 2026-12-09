@@ -7,7 +7,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createToast, type ToastAdapter } from './toast';
 import { ballMap, type Item } from './catalog';
-import { iconUrl } from './icon-url';
+import { hdIconUrl as iconUrl } from './icon-url';
 
 const flash = () => ballMap.get('flash')!;
 const vampireLord = () => ballMap.get('vampire-lord')!; // multi-recipe: recipe markup

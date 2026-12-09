@@ -21,7 +21,7 @@
 import { recipeHtml } from './graph';
 import { markClearExempt } from './clear-exempt';
 import { itemFor, type Item } from './catalog';
-import { iconUrl } from './icon-url';
+import { hdIconUrl } from './icon-url';
 import type { Verdict } from './synergy';
 import type { PassiveAvailability } from './passive-availability';
 
@@ -51,7 +51,7 @@ export interface ToastAdapter {
 }
 
 export function createToast({ getVerdict, getAvailability }: ToastOptions): ToastAdapter {
-  const icon = (p: string) => iconUrl(import.meta.env.BASE_URL, p);
+  const icon = (p: string) => hdIconUrl(import.meta.env.BASE_URL, p);
 
   let toastEl: HTMLElement | null = null;
   let destroyed = false;

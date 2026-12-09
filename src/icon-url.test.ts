@@ -27,3 +27,24 @@ describe('iconUrl: the base-relative icon join (sub-path deploy)', () => {
     expect(() => iconUrl('/base', '/icons/balls/x.png')).toThrow();
   });
 });
+
+describe('hdIconUrl: the smoothed icon copies', () => {
+  it('swaps icons/ for icons-hd/ and keeps the join rule', async () => {
+    const { hdIconUrl } = await import('./icon-url');
+    expect(hdIconUrl('/base/', 'icons/passives/x.png')).toBe('/base/icons-hd/passives/x.png');
+    expect(() => hdIconUrl('/base', '/icons/x.png')).toThrow();
+  });
+  it('every original icon has a smoothed copy on disk, at least as large', async () => {
+    const { readdirSync, readFileSync, existsSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const size = (f: string) => { const b = readFileSync(f); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+    const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : e.name.endsWith('.png') ? [join(d, e.name)] : []));
+    const originals = walk('public/icons');
+    expect(originals.length).toBeGreaterThan(200);
+    for (const f of originals) {
+      const hd = f.replace('public/icons/', 'public/icons-hd/');
+      expect(existsSync(hd), hd).toBe(true);
+      expect(size(hd)[0]).toBeGreaterThanOrEqual(size(f)[0]);
+    }
+  });
+});

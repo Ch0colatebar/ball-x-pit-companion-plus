@@ -14,7 +14,7 @@ import type { createViewState, ViewModel, Action } from './view-state';
 import type { SharedSnapshot } from './plan-codec';
 import { BUILD_GRAPH_ROWS } from './build-graph';
 import { ballMap } from './catalog';
-import { iconUrl } from './icon-url';
+import { hdIconUrl as iconUrl } from './icon-url';
 import { mountIsland, type IslandHarness } from './test-support/mount-island';
 
 describe('fusion panel skeleton (renderer.ts)', () => {
