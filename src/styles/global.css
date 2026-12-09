@@ -417,7 +417,29 @@ main { padding: 16px; max-width: 1400px; margin: 0 auto; }
   cursor: pointer;
   display: flex;
   flex-direction: column;
+  position: relative;
 }
+
+/* community tier note + badge */
+.tier-note { color: var(--muted); font-size: 12px; margin: 0 0 10px; }
+
+/* community tier badge (src/character-tiers.ts) */
+.char-card .char-tier {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  min-width: 26px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: bold;
+  color: #111;
+}
+.char-card .char-tier.tier-S { background: #e0b84a; }
+.char-card .char-tier.tier-A { background: #8fc06a; }
+.char-card .char-tier.tier-B { background: #6aa6c0; }
+.char-card .char-tier.tier-C { background: #b9a4d6; }
+.char-card .char-tier.tier-D { background: #c98a7a; }
 
 .char-card .char-quirk { flex: 1; } /* pushes the base-ball chip to the bottom */
 

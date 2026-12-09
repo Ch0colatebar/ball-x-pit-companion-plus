@@ -42,6 +42,9 @@ synergy verdicts, as a static site that works offline.
   evolutions to aim for, the starting balls that open the most of them, the
   passives worth taking, and what to avoid (from the same editorial synergy
   model as the red/green badges).
+- **Character tier list**: each character card carries an S–D badge and the
+  Characters screen is ordered by tier. It is a consensus of published
+  community lists (sources in `src/character-tiers.ts`), not playtested.
 - **English / French interface.** A language switch in the header (defaults
   to the browser language). Ball, passive and character names use the game's
   own French names (generated from the game's localization tables by

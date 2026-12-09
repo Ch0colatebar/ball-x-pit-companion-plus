@@ -4,6 +4,7 @@
 // card registry belongs to the renderer instance (createCharacters).
 import { CHARACTERS, type Character } from '../data/characters';
 import { ballMap } from '../catalog';
+import { byTier, tierOf } from '../character-tiers';
 import type { PainterSeam } from './seam';
 import { markClearExempt } from '../clear-exempt';
 import { emptyFilterHint, icon } from './dom';
@@ -30,13 +31,18 @@ export function createCharacters({ emitAction, attachToast }: PainterSeam): Char
     // built once, toggled by paint — hiding a card never removes its <img>
     empty = emptyFilterHint();
     wrap.appendChild(empty);
-    for (const ch of CHARACTERS) {
+    // ordered by community tier (S first), source order inside a tier
+    for (const ch of byTier(CHARACTERS)) {
       const card = document.createElement('div');
       card.className = 'char-card';
       card.dataset.id = ch.id;
       markClearExempt(card);
       const base = ch.baseBallId ? ballMap.get(ch.baseBallId) : null;
+      const tier = tierOf(ch.id);
       card.innerHTML = `
+        ${tier
+          ? `<div class="char-tier tier-${tier.tier}" title="${tier.disputed ? 'Community tier (sources disagree)' : 'Community tier'}">${tier.tier}${tier.disputed ? ' ↕' : ''}</div>`
+          : ''}
         <img src="${icon(ch.icon)}" alt="${ch.name}" width="96" height="96" loading="lazy">
         <div class="char-name">${ch.name}</div>
         <div class="char-quirk">${ch.quirk}</div>

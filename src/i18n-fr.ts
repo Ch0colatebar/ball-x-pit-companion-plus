@@ -49,6 +49,10 @@ export const FR: Record<string, string> = {
   'selection full — deselect one first': 'sélection pleine — retires-en un d’abord',
   'no base ball': 'pas de boule de départ',
   'Base ball': 'Boule de départ',
+  'Tier badges: community consensus of the Dexerto, urgametips and TheGamer tier lists (Dec 2026). ↕ means the sources disagree.':
+    'Badges de tier : consensus des classements de Dexerto, urgametips et TheGamer (déc. 2026). ↕ signale un désaccord entre les sources.',
+  'Community tier': 'Tier de la communauté',
+  'Community tier (sources disagree)': 'Tier de la communauté (les sources divergent)',
   'Build suggestions': 'Suggestions de build',
   'Evolutions to aim for': 'Évolutions à viser',
   'Starting balls': 'Boules de départ',
