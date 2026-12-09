@@ -1159,3 +1159,34 @@ describe('passive availability (jsdom, through paint())', () => {
     expect(planQ('.plan-fusion-hint').hidden).toBe(true);
   });
 });
+
+// ---------- recommended duos on the character screen (jsdom, through paint()) ----------
+
+describe('recommended duos (jsdom, through paint())', () => {
+  const box = () => document.getElementById('charSuggestions')!;
+  const partnerIds = () => [...box().querySelectorAll<HTMLElement>('.suggestion.partner')].map((e) => e.dataset.id);
+
+  it('one character: its partners, most-cited first, DLC partners absent while the expansion is hidden', () => {
+    drive({ type: 'toggleChar', id: 'the-makeshift-sisyphus' });
+    expect(box().hidden).toBe(false);
+    const ids = partnerIds();
+    expect(ids[0]).toBe('the-embedded');
+    expect(ids).toContain('the-empty-nester');
+    expect(ids).not.toContain('the-potager'); // Risen Ballbylon
+    drive({ type: 'toggleEdition', edition: 'dlc-risen-ballbylon' });
+    expect(partnerIds()).toContain('the-potager');
+    drive({ type: 'toggleEdition', edition: 'dlc-risen-ballbylon' });
+  });
+
+  it('clicking a partner emits toggleChar for it', () => {
+    drive({ type: 'toggleChar', id: 'the-cohabitants' });
+    box().querySelector<HTMLElement>('.suggestion.partner[data-id="the-flagellant"]')!.click();
+    expect(h.emit).toHaveBeenCalledWith({ type: 'toggleChar', id: 'the-flagellant' });
+  });
+
+  it('two characters forming a recommended duo say so', () => {
+    drive({ type: 'toggleChar', id: 'the-cohabitants' }, { type: 'toggleChar', id: 'the-flagellant' });
+    expect(box().querySelector('.duo-verdict')!.textContent).toBe('Recommended duo (3 of 3 sources)');
+    expect(partnerIds()).toEqual([]);
+  });
+});

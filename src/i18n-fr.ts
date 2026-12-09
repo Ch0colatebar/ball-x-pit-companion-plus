@@ -54,6 +54,10 @@ export const FR: Record<string, string> = {
   'Community tier': 'Tier de la communauté',
   'Community tier (sources disagree)': 'Tier de la communauté (les sources divergent)',
   'Build suggestions': 'Suggestions de build',
+  'Recommended partners': 'Partenaires recommandés',
+  'Recommended duo ({n} of 3 sources)': 'Duo recommandé ({n} sources sur 3)',
+  'Duos recommended by the community (Dexerto, ScreenRant, Steam); the number is how many sources cite them. Click a partner to add it.':
+    'Duos conseillés par la communauté (Dexerto, ScreenRant, Steam) ; le chiffre indique combien de sources les citent. Clique sur un partenaire pour l\u2019ajouter.',
   'Evolutions to aim for': 'Évolutions à viser',
   'Starting balls': 'Boules de départ',
   'Avoid': 'À éviter',

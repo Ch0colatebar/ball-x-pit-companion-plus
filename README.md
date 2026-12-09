@@ -45,6 +45,9 @@ synergy verdicts, as a static site that works offline.
 - **Character tier list**: each character card carries an S–D badge and the
   Characters screen is ordered by tier. It is a consensus of published
   community lists (sources in `src/character-tiers.ts`), not playtested.
+- **Recommended duos**: pick one character to see its best Matchmaker
+  partners (ranked by how many community sources cite the pair; click one to
+  add it); pick two to see whether they form a recommended duo.
 - **English / French interface.** A language switch in the header (defaults
   to the browser language). Ball, passive and character names use the game's
   own French names (generated from the game's localization tables by

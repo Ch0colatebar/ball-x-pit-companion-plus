@@ -1207,6 +1207,12 @@ footer a { color: var(--gold); }
   cursor: default;
 }
 .suggestion.bad { border-color: var(--red); }
+.duo-block { margin-bottom: 10px; }
+.duo-block h3 { margin: 0 0 4px; font-size: 13px; color: var(--gold); }
+.duo-verdict { margin: 0 0 8px; color: var(--green); font-size: 13px; }
+.suggestion.partner { background: transparent; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+.suggestion.partner:hover { border-color: var(--gold); }
+.suggestion .duo-count { color: var(--gold); font-weight: bold; margin-left: 2px; }
 .suggestion img { image-rendering: auto; }
 
 /* ---------- language switch ---------- */

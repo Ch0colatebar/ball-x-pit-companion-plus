@@ -12,12 +12,16 @@ import { icon } from './dom';
 import type { Suggestion } from '../build-suggest';
 import type { ViewModel } from '../view-state';
 import { t } from '../i18n';
+import { CHARACTERS } from '../data/characters';
+import { duoOf, duoTitle, partnersFor, type Partner } from '../character-duos';
+
+const charById = new Map(CHARACTERS.map((c) => [c.id, c]));
 
 export interface SuggestionsPanel {
   paint(vm: ViewModel): void;
 }
 
-export function createSuggestions({ attachToast, reconcile }: PainterSeam & { reconcile: Reconcile }): SuggestionsPanel {
+export function createSuggestions({ attachToast, emitAction, reconcile }: PainterSeam & { reconcile: Reconcile }): SuggestionsPanel {
   const entry = (s: Suggestion, kind: 'good' | 'bad'): HTMLElement => {
     const el = document.createElement('div');
     el.className = `suggestion ${kind}`;
@@ -41,15 +45,57 @@ export function createSuggestions({ attachToast, reconcile }: PainterSeam & { re
     return box;
   };
 
+  // recommended Matchmaker partners: clicking one selects it
+  const partnerEntry = ({ id, duo }: Partner): HTMLElement => {
+    const ch = charById.get(id)!;
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'suggestion partner';
+    el.dataset.id = id;
+    el.title = duoTitle(duo);
+    el.innerHTML = `<img src="${icon(ch.icon)}" alt="${ch.name}" width="32" height="32" loading="lazy"><span class="nm">${ch.name}</span><span class="duo-count">${duo.sources.length}</span>`;
+    markClearExempt(el);
+    el.addEventListener('click', () => emitAction({ type: 'toggleChar', id }));
+    return el;
+  };
+
+  const duoBlock = (ids: string[], partners: Partner[]): HTMLElement | null => {
+    const box = document.createElement('div');
+    box.className = 'duo-block';
+    if (ids.length >= 2) {
+      const duo = duoOf(ids[0], ids[1]);
+      if (!duo) return null;
+      const p = document.createElement('p');
+      p.className = 'duo-verdict';
+      p.title = duoTitle(duo);
+      p.textContent = t('Recommended duo ({n} of 3 sources)', { n: duo.sources.length });
+      box.append(p);
+      return box;
+    }
+    if (!partners.length) return null;
+    const h = document.createElement('h3');
+    h.textContent = t('Recommended partners');
+    const row = document.createElement('div');
+    row.className = 'suggestion-row';
+    row.append(...partners.map(partnerEntry));
+    box.append(h, row);
+    return box;
+  };
+
   return {
     paint(vm) {
       const root = document.getElementById('charSuggestions');
       if (!root) return;
       const s = vm.suggestions;
       const empty = !s.neutral && !s.targets.length && !s.starters.length && !s.passives.length && !s.avoid.length;
-      root.hidden = vm.selectedChars.length === 0 || empty;
+      const ids = vm.selectedChars.map((c) => c.id);
+      // partners hidden by the edition filter are absent, like their cards
+      const partners = ids.length === 1 ? partnersFor(ids[0]).filter((p) => !vm.charCards.get(p.id)?.hidden) : [];
+      const hasDuo = ids.length === 1 ? partners.length > 0 : ids.length >= 2 && duoOf(ids[0], ids[1]) !== null;
+      root.hidden = ids.length === 0 || (empty && !hasDuo);
       const key = [
-        vm.selectedChars.map((c) => c.id).join('+'),
+        ids.join('+'),
+        partners.map((p) => p.id).join(','),
         s.neutral,
         ...[s.targets, s.starters, s.passives, s.avoid].map((l) => l.map((x) => x.item.id).join(',')),
       ].join('|');
@@ -71,7 +117,14 @@ export function createSuggestions({ attachToast, reconcile }: PainterSeam & { re
         const grid = document.createElement('div');
         grid.className = 'suggestion-groups';
         grid.append(...groups);
-        root.replaceChildren(head, note, grid);
+        const duo = ids.length ? duoBlock(ids, partners) : null;
+        const duoNote = document.createElement('p');
+        duoNote.className = 'run-note';
+        duoNote.textContent = t('Duos recommended by the community (Dexerto, ScreenRant, Steam); the number is how many sources cite them. Click a partner to add it.');
+        const parts: HTMLElement[] = [];
+        if (duo) parts.push(duo, ...(ids.length === 1 ? [duoNote] : []));
+        if (!empty) parts.push(head, note, grid);
+        root.replaceChildren(...parts);
       });
     },
   };
