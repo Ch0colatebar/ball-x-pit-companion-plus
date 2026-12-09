@@ -78,6 +78,7 @@ export const FR: Record<string, string> = {
   'reported': 'signalé',
   'unverified': 'non vérifié',
   'contradicted': 'contredit',
+  'Risen Ballbylon ball: modeled from the game files only — no community fusion report yet, so treat this result as a best guess.': 'Balle de Risen Ballbylon : modélisée uniquement à partir des fichiers du jeu — aucun retour de la communauté sur cette fusion pour l’instant, résultat à prendre comme une estimation.',
   'Composition is modeled from community-observed rules; verify against the game.': 'La composition suit des règles observées par la communauté ; à vérifier en jeu.',
   '⚠ Order matters for this pair — a reported exception is order-dependent.': '⚠ L’ordre compte pour cette paire — une exception signalée dépend de l’ordre.',
   'Order-sensitive one-off': 'Cas isolé sensible à l’ordre',

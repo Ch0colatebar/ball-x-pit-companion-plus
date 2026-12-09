@@ -1,6 +1,7 @@
 // Fusion composer tests — the editorial fusion model (see fusion.ts header).
 import { describe, it, expect } from 'vitest';
-import { fusionName, abstractDamage, crossWire, evolvesInstead, fuse } from './fusion';
+import { fusionName, abstractDamage, crossWire, evolvesInstead, fuse, DLC_UNOBSERVED_NOTE } from './fusion';
+import { BALLS } from './data/balls';
 import { ballMap } from './catalog';
 import { caveatContext as ctx, noteOf } from './test-support/facts';
 import {
@@ -582,5 +583,19 @@ describe('reported facts live in one evidence table (C1)', () => {
     expect(fuse(ball('banshee'), ball('flash'))!.exceptions).toEqual([
       expect.objectContaining({ pair: 'banshee+*', confidence: 'unverified', orderDependent: false }),
     ]);
+  });
+});
+
+describe('expansion pairs carry the no-community-report note', () => {
+  const dlc = BALLS.filter((b) => b.edition !== 'base-game' && b.id !== 'baby-ball');
+  const base = BALLS.find((b) => b.id === 'burn')!;
+  it('a pair with a Risen Ballbylon component says it is unobserved', () => {
+    for (const d of dlc) {
+      const r = fuse(d, base);
+      if (r) expect(r.notes, d.id).toContain(DLC_UNOBSERVED_NOTE);
+    }
+  });
+  it('a base-game pair does not', () => {
+    expect(fuse(base, BALLS.find((b) => b.id === 'poison')!)!.notes).not.toContain(DLC_UNOBSERVED_NOTE);
   });
 });

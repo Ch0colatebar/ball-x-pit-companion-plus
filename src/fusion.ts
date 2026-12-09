@@ -146,6 +146,10 @@ export interface FusionResult {
   exceptions: FusionException[];
 }
 
+/** The confidence note for a pair with an expansion component. */
+export const DLC_UNOBSERVED_NOTE =
+  'Risen Ballbylon ball: modeled from the game files only — no community fusion report yet, so treat this result as a best guess.';
+
 /** Compose the fused ball for two distinct catalog balls. Returns null for
  *  the same ball twice (the game forbids self-fusion). */
 export function fuse(a: Ball, b: Ball): FusionResult | null {
@@ -165,6 +169,11 @@ export function fuse(a: Ball, b: Ball): FusionResult | null {
   const wire = crossWire(a, b);
   const facts = factsFor(a, b, { spawnerId: wire.spawnerId, disputed: wire.disputed });
   notes.push(...facts.notes);
+
+  // The evidence corpus predates the expansion: a pair with a Risen
+  // Ballbylon component is modeled from the datamined kit alone, with no
+  // community report behind it — say so, so the reader weighs it accordingly.
+  if (a.edition !== 'base-game' || b.edition !== 'base-game') notes.push(DLC_UNOBSERVED_NOTE);
 
   return {
     name: fusionName(a, b),
