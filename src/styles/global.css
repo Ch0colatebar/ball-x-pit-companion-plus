@@ -159,6 +159,18 @@ header h1 span { color: var(--muted); font-style: italic; font-size: 14px; }
   margin-bottom: 8px;
 }
 
+/* The Run screen's toolbar floats under the sticky header (--header-h is
+   set by the shell), so the search stays reachable over the long pickers. */
+.section-view[data-section="run"] > .screen-toolbar {
+  position: sticky;
+  top: var(--header-h, 56px);
+  z-index: 15;
+  background: var(--bg);
+  padding: 8px 0;
+  margin-top: -8px;
+  border-bottom: 1px solid var(--gold-dim);
+}
+
 .screen-search {
   background: var(--panel);
   border: 1px solid var(--gold-dim);

@@ -1190,3 +1190,13 @@ describe('recommended duos (jsdom, through paint())', () => {
     expect(partnerIds()).toEqual([]);
   });
 });
+
+describe('run pickers are alphabetical', () => {
+  it('balls and passives are sorted by displayed name', () => {
+    for (const picker of ['Balls', 'Passives']) {
+      const names = [...document.querySelectorAll<HTMLElement>(`#runView .run-picker[data-picker="${picker}"] .run-pick .nm`)].map((e) => e.textContent!);
+      expect(names.length).toBeGreaterThan(10);
+      expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })));
+    }
+  });
+});

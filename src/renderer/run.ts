@@ -15,7 +15,7 @@ import type { PainterSeam } from './seam';
 import type { Reconcile } from './reconcile';
 import { icon, verdictBadge } from './dom';
 import type { RunOptionView, ViewModel } from '../view-state';
-import { t } from '../i18n';
+import { t, getLocale } from '../i18n';
 
 export interface RunScreen {
   build(): void;
@@ -83,8 +83,11 @@ export function createRun({ emitAction, attachToast, reconcile }: PainterSeam & 
     };
     for (const [title, items] of [['Balls', BALLS], ['Passives', PASSIVES]] as const) {
       const grid = q(`.run-picker[data-picker="${title}"] .run-pick-grid`);
-      // deeper items last: the player usually holds basics early on
-      for (const item of [...items].sort((a, b) => a.depth - b.depth || a.name.localeCompare(b.name))) {
+      // alphabetical in the interface language (the language switch reloads,
+      // so sorting once at build is enough)
+      const locale = getLocale();
+      const shown = (i: Item) => t(i.name);
+      for (const item of [...items].sort((a, b) => shown(a).localeCompare(shown(b), locale, { sensitivity: 'base' }))) {
         const tile = document.createElement('button');
         tile.className = 'run-pick';
         tile.dataset.id = item.id;

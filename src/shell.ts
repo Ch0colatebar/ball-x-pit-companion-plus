@@ -109,6 +109,19 @@ export function createShell({ ports, dispatch, snapshot }: ShellOptions): Shell 
     });
   }
 
+  // ---------- sticky header height ----------
+
+  // The Run screen's toolbar sticks just under the sticky header, whose
+  // height changes when the character chips wrap: publish it as --header-h.
+  const header = document.querySelector('header');
+  if (header && typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => {
+      document.documentElement.style.setProperty('--header-h', `${header.getBoundingClientRect().height}px`);
+    });
+    ro.observe(header);
+    cleanups.push(() => ro.disconnect());
+  }
+
   // ---------- routing (the island owns hashchange; the shell owns the DOM) ----------
 
   let section: Section = 'balls';
